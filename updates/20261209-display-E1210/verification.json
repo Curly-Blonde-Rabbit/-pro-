@@ -1,0 +1,47 @@
+{
+  "device_model": "BlackShark 2 Pro DLT-A0",
+  "date": "2026-12-09",
+  "test_scope": "one physical device; three 8-second windows",
+  "baseline": {
+    "fps": 21.053708638363787,
+    "cpu_one_core_percent": 87.62650706592072
+  },
+  "samples": [
+    {
+      "fps": 56.39844939098201,
+      "cpu_one_core_percent": 63.92690680581081,
+      "frame_interval_p95_ms": 17.591,
+      "http_status": 200
+    },
+    {
+      "fps": 58.13441928061498,
+      "cpu_one_core_percent": 67.9068539425185,
+      "frame_interval_p95_ms": 17.671,
+      "http_status": 200
+    },
+    {
+      "fps": 55.73905408300469,
+      "cpu_one_core_percent": 67.04283599593506,
+      "frame_interval_p95_ms": 18.254,
+      "http_status": 200
+    }
+  ],
+  "isolated": {
+    "pass": true,
+    "pixel_equal_pages": 34,
+    "scroll_positions": 3,
+    "home_tiles": 9,
+    "tile": [
+      488,
+      216
+    ]
+  },
+  "sleep_wake_sleep": true,
+  "existing_container_state_unchanged": true,
+  "cold_boot_tested": false,
+  "long_term_stability_tested": false,
+  "optical_frame_measurement": false,
+  "public_snapshot_deployed": false,
+  "wallpaper_assets_redistributed": false,
+  "private_identity_included": false
+}
