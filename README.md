@@ -21,8 +21,9 @@ Linux 内核、内核派生代码、第三方依赖及其他已有许可证的�
 
 **版本：`v1.0.0-rc2 / install-candidate.1`（完整系统安装候选包，不是源码 ZIP）。**
 
-- **[123 云盘下载](https://1832518705.share.123pan.cn/123pan/Be3vTd-muTah)**
 - **[夸克网盘下载](https://pan.quark.cn/s/cb8cbe78ef3a)**
+
+123 云盘因没有可用的上传流量，已移除下载入口。
 
 文件：`blackshark2pro-linux-v1.0.0-rc2-install-candidate.1.zip`，**572,723,212 字节，约 546.19 MiB**。
 

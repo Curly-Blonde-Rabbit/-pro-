@@ -7,10 +7,6 @@
   "sha256": "8c125c0f83cf461d47d8ad9d59821f2c1fdb077f8218db8ea837149e3a982e10",
   "mirrors": [
     {
-      "provider": "123pan",
-      "url": "https://1832518705.share.123pan.cn/123pan/Be3vTd-muTah"
-    },
-    {
       "provider": "quark",
       "url": "https://pan.quark.cn/s/cb8cbe78ef3a"
     }
@@ -25,5 +21,6 @@
     "cloud_uploaded": false,
     "mirrors_contain_this_artifact_verified": false,
     "hardware_installation_tested": false
-  }
+  },
+  "mirror_note": "123 云盘因没有可用的上传流量，已移除下载入口。"
 }
