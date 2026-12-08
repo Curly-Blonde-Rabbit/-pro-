@@ -16,5 +16,14 @@
     }
   ],
   "hardware_installation_tested": false,
-  "cloud_file_contents_download_verified": false
+  "cloud_file_contents_download_verified": false,
+  "new_installer_prepared": {
+    "installer_revision": "install-candidate.2",
+    "artifact": "blackshark2pro-linux-v1.0.0-rc2-install-candidate.2.zip",
+    "bytes": 575235530,
+    "sha256": "387087ef7fc1574369b3494516f91f25746056beade00c58e53620a9e7c04381",
+    "cloud_uploaded": false,
+    "mirrors_contain_this_artifact_verified": false,
+    "hardware_installation_tested": false
+  }
 }

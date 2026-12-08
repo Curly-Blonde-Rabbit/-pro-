@@ -16,7 +16,41 @@
 #include <asm/unaligned.h>
 #include "dsi_display.h"
 #include "dlt_iris_engine.h"
+#include "upload_vote.h"
 
+/* Post-lightup is thousands of bounded transfers. Allow load-dependent latency
+ * without changing bus/CPU policy or removing any panel status checks. */
+static int init_budget_ms=30000;
+module_param(init_budget_ms,int,0400);
+static unsigned int init_elapsed_ms;
+/* Zero addresses retain the old verified transport. Nonzero addresses are
+ * accepted only for these exact native symbols on the manifest-pinned kernel. */
+static unsigned long upload_clock_addr,upload_enable_addr,upload_disable_addr;
+module_param(upload_clock_addr,ulong,0400);
+module_param(upload_enable_addr,ulong,0400);
+module_param(upload_disable_addr,ulong,0400);
+static bool upload_session_enabled;
+static unsigned long long upload_tx_us;
+static unsigned int upload_tx_calls;
+static int upload_release_rc,upload_refs_before,upload_refs_after;
+static struct upload_vote upload_session;
+static int (*native_clock_vote)(void *,enum dsi_clk_type,enum dsi_clk_state);
+static int (*native_engine_on)(struct dsi_display *);
+static int (*native_engine_off)(struct dsi_display *);
+static int clock_vote_cb(void *opaque,int on)
+{
+    struct dsi_display *d=opaque;
+    return native_clock_vote(d->dsi_clk_handle,DSI_ALL_CLKS,on?DSI_CLK_ON:DSI_CLK_OFF);
+}
+static int engine_vote_cb(void *opaque,int on)
+{return on?native_engine_on(opaque):native_engine_off(opaque);}
+static bool exact_native_symbol(unsigned long address,const char *expected)
+{
+    char name[128];
+    if(!address || (address&3UL))return false;
+    snprintf(name,sizeof(name),"%ps",(void *)address);
+    return !strcmp(name,expected);
+}
 static bool allow_test;
 module_param(allow_test,bool,0400);
 /* On the current boot 1v1 is already enabled. Do not reconfigure a power
@@ -69,7 +103,10 @@ static int cb_tx(void *unused,unsigned int type,unsigned int flags,
 {
     struct mipi_dsi_msg msg={.channel=0,.type=type,.flags=flags,
                             .tx_buf=data,.tx_len=length};
-    return display->host.ops->transfer(&display->host,&msg);
+    unsigned long long started=cb_now(NULL);
+    int rc=display->host.ops->transfer(&display->host,&msg);
+    upload_tx_us+=cb_now(NULL)-started;upload_tx_calls++;
+    return rc;
 }
 
 /* Exact stock iris_mipitx_cmd_send framing, without unrestricted register API. */
@@ -205,7 +242,7 @@ static int reset_panel_after_bridge(void)
 }
 static int initialize(void)
 {
-    int rc;unsigned int chip=0,rom=0;
+    int rc,release_rc;unsigned int chip=0,rom=0;
     if(initialized || gpios_owned)return -EALREADY;
     if(!display->panel->panel_initialized)return -EHOSTDOWN;
     if(!display->clock_info.mux_clks.byte_clk ||
@@ -215,11 +252,23 @@ static int initialize(void)
     if(chip!=0x4727a000U){rc=-ENODEV;goto fail;}
     rc=reset_panel_after_bridge();if(rc)goto fail;
     memset(&engine,0,sizeof(engine));
+    engine.post_budget_us=init_budget_ms*1000U;
     engine.ops.tx=cb_tx;engine.ops.read=cb_read;
     engine.ops.sleep_us=cb_sleep;engine.ops.now_us=cb_now;
+    upload_tx_us=0;upload_tx_calls=0;upload_release_rc=0;
+    upload_refs_before=display->cmd_engine_refcount;
+    if(upload_session_enabled) {
+        rc=upload_vote_begin(&upload_session);if(rc)goto fail;
+    }
     rc=dlt_iris_pre_lightup(&engine);if(rc)goto fail;
     rc=panel_set(DSI_CMD_SET_ON);if(rc)goto fail;
     rc=dlt_iris_post_lightup(&engine);if(rc)goto fail;
+    if(upload_session_enabled) {
+        upload_release_rc=upload_vote_end(&upload_session);
+        upload_refs_after=display->cmd_engine_refcount;
+        if(upload_release_rc){rc=upload_release_rc;goto fail;}
+        if(upload_refs_after!=upload_refs_before){rc=-EUCLEAN;goto fail;}
+    }
     initialized=true;msleep(30);
     rc=reg_read(0xf0100000U,&rom);
     last_rom=rom;
@@ -228,17 +277,23 @@ static int initialize(void)
     last_status_rc=rc;
     return rc;
 fail:
+    if(upload_session_enabled) {
+        release_rc=upload_vote_end(&upload_session);
+        if(release_rc)upload_release_rc=release_rc;
+        upload_refs_after=display->cmd_engine_refcount;
+    }
     pr_err("DLT_IRIS initialization failed rc=%d state=%u step=%u commands=%u\n",
             rc,engine.state,engine.last_step,engine.completed_commands);
     release_pins();return rc;
 }
 static ssize_t status_show(struct kobject *kobj,struct kobj_attribute *attr,char *buf)
 {
-    return scnprintf(buf,PAGE_SIZE,"armed=%d initialized=%d rc=%d init_rc=%d state=%u step=%u commands=%u i2c_transactions=%u panel_power=%d panel_status_rc=%d irq_status=%x response=%x rom=%x reset_gpio=%d power_gpio=%d refclk=%s rate=%lu\n",
+    return scnprintf(buf,PAGE_SIZE,"armed=%d initialized=%d rc=%d init_rc=%d state=%u step=%u commands=%u i2c_transactions=%u panel_power=%d panel_status_rc=%d irq_status=%x response=%x rom=%x reset_gpio=%d power_gpio=%d refclk=%s rate=%lu init_budget_ms=%d init_elapsed_ms=%u upload_session=%d upload_clock_held=%u upload_engine_held=%u upload_tx_calls=%u upload_tx_us=%llu upload_release_rc=%d upload_refs_before=%d upload_refs_after=%d\n",
             allow_test,initialized,last_rc,init_rc,engine.state,engine.last_step,
             engine.completed_commands,transactions,last_power,last_status_rc,
             last_status_irq,last_status_word,last_rom,reset_gpio,power_gpio,
-            __clk_get_name(refclk),clk_get_rate(refclk));
+            __clk_get_name(refclk),clk_get_rate(refclk),init_budget_ms,init_elapsed_ms,
+            upload_session_enabled,upload_session.clock_held,upload_session.engine_held,upload_tx_calls,upload_tx_us,upload_release_rc,upload_refs_before,upload_refs_after);
 }
 static ssize_t control_store(struct kobject *kobj,struct kobj_attribute *attr,
                              const char *buf,size_t count)
@@ -247,7 +302,11 @@ static ssize_t control_store(struct kobject *kobj,struct kobj_attribute *attr,
     if(!allow_test)return -EPERM;
     if(!mutex_trylock(&trial_lock))return -EBUSY;
     mutex_lock(&display->display_lock);mutex_lock(&display->panel->panel_lock);
-    if(sysfs_streq(buf,"initialize")){rc=initialize();init_rc=rc;}
+    if(sysfs_streq(buf,"initialize")){
+        unsigned long long started=cb_now(NULL);
+        rc=initialize();init_rc=rc;
+        init_elapsed_ms=(unsigned int)((cb_now(NULL)-started)/1000ULL);
+    }
     else if(sysfs_streq(buf,"status")){rc=panel_status();last_status_rc=rc;}
     else if(sysfs_streq(buf,"brightness64")) {
         const u8 level[3]={0x51,0x00,0x40};
@@ -269,9 +328,20 @@ static struct kobj_attribute control_attr=__ATTR(control,0200,NULL,control_store
 static int __init bridge_init(void)
 {
     struct device_node *node;int rc;
+    if(init_budget_ms<1000 || init_budget_ms>45000)return -EINVAL;
+    if(upload_clock_addr || upload_enable_addr || upload_disable_addr) {
+        if(!exact_native_symbol(upload_clock_addr,"dsi_display_clk_ctrl") ||
+           !exact_native_symbol(upload_enable_addr,"dsi_display_cmd_engine_enable") ||
+           !exact_native_symbol(upload_disable_addr,"dsi_display_cmd_engine_disable"))return -EINVAL;
+        native_clock_vote=(void *)upload_clock_addr;
+        native_engine_on=(void *)upload_enable_addr;
+        native_engine_off=(void *)upload_disable_addr;
+        upload_session_enabled=true;
+    }
     display_dev=bus_find_device_by_name(&platform_bus_type,NULL,"soc:qcom,dsi-display-primary");
     if(!display_dev)return -ENODEV;
     display=dev_get_drvdata(display_dev);
+    upload_session.opaque=display;upload_session.clock=clock_vote_cb;upload_session.engine=engine_vote_cb;
     if(!display_dev->driver || strcmp(display_dev->driver->name,"msm-dsi-display") ||
        !display || display->pdev!=to_platform_device(display_dev) || !display->panel ||
        strcmp(display->panel->name,"ss_amoled_fhd")){rc=-EINVAL;goto put_display;}

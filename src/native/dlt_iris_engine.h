@@ -17,6 +17,8 @@ struct dlt_iris_engine {
     unsigned int completed_commands;
     unsigned int last_step;
     int last_error;
+    /* Optional bounded post-lightup budget; zero retains the legacy 10 s. */
+    unsigned int post_budget_us;
 };
 /* Caller holds panel/lifecycle lock and provides bounded transport callbacks.
  * Caller must power-cycle IRIS + panel after any failure before initializing

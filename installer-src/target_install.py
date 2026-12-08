@@ -124,20 +124,20 @@ def configure_seed(seed,c):
         if a[0]=='ops':a[1]='!';a[2]=str(int(time.time()//86400));a[4]='99999';a[7]=''
         out.append(':'.join(a))
     write(seed,'etc/shadow','\n'.join(out)+'\n',0o640)
-    for name in ['dlt-system-console.service','dlt-wifi-managed.service','dlt-connection-auto.service',
+    for name in ['dlt-system-console.service','dlt-display-power.service','dlt-wifi-managed.service','dlt-connection-auto.service',
                  'dlt-auto-health.service','dlt-boot-deadline.service','dlt-boot-deadline.timer',
                  'dlt-ssh-exposure.service','dlt-fixed-network.service',
                  'dlt-fixed-network-owner-guard.service','dlt-fixed-network-owner-guard.timer']:
         p=seed/'etc/systemd/system'/name
         if p.is_symlink() and os.readlink(p)=='/dev/null':p.unlink()
     # Restore only the audited unit definitions, not identity restoration files.
-    for name in ['dlt-system-console.service','dlt-wifi-managed.service','dlt-connection-auto.service',
+    for name in ['dlt-system-console.service','dlt-display-power.service','dlt-wifi-managed.service','dlt-connection-auto.service',
                  'dlt-auto-health.service','dlt-boot-deadline.service','dlt-boot-deadline.timer',
                  'dlt-ssh-exposure.service','dlt-fixed-network.service',
                  'dlt-fixed-network-owner-guard.service','dlt-fixed-network-owner-guard.timer']:
         source=PAYLOAD/'units'/name
         write(seed,'etc/systemd/system/'+name,source.read_bytes(),0o644)
-    for name in ['dlt-system-console.service','dlt-connection-auto.service','dlt-oem-wlan.service','dlt-ssh-exposure.service']:
+    for name in ['dlt-system-console.service','dlt-display-power.service','dlt-connection-auto.service','dlt-oem-wlan.service','dlt-ssh-exposure.service']:
         activate_unit(seed,name)
     # The baseline requires Wi-Fi to confirm production health. Requiring its
     # credentials in the local install config avoids a misleading offline pass.

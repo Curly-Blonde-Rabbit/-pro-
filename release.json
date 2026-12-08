@@ -29,8 +29,10 @@
   "AI_assisted": true,
   "original_content_license": "custom noncommercial; third-party licenses unchanged",
   "packaging_revision": "public.2",
-  "installer_candidate": "install-candidate.1",
+  "installer_candidate": "install-candidate.2",
   "installer_payload_assembled": true,
   "installer_file_images_tested": true,
-  "installer_hardware_installation_tested": false
+  "installer_hardware_installation_tested": false,
+  "display_update": "E1211",
+  "new_installer_cloud_uploaded": false
 }

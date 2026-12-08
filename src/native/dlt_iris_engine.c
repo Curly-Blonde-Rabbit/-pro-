@@ -78,7 +78,11 @@ int dlt_iris_post_lightup(struct dlt_iris_engine *e)
     int rc;
     if(!valid(e))return -EINVAL;
     if(e->state!=1)return -EINVAL;
-    rc=run(e,21U,sizeof(steps)/sizeof(steps[0]),10000000U);
+    if(e->post_budget_us &&
+       (e->post_budget_us<1000000U || e->post_budget_us>45000000U))
+        return fail(e,-EINVAL);
+    rc=run(e,21U,sizeof(steps)/sizeof(steps[0]),
+           e->post_budget_us ? e->post_budget_us : 10000000U);
     if(!rc)e->state=2;
     return rc;
 }

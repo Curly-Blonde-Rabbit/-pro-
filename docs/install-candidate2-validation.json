@@ -1,0 +1,30 @@
+{
+  "pass": true,
+  "installer_unit_tests": 16,
+  "file_images_built": [
+    "system-a",
+    "system-b",
+    "recovery"
+  ],
+  "each_image_bytes": 3221225472,
+  "e2fsck_readonly_passed": true,
+  "display_manifest_entries": 179,
+  "arm64_smoke": {
+    "arm64_imports": true,
+    "ui_pages": 34,
+    "native_blend": true,
+    "native_batch_bounds": true,
+    "original_wallpaper": true,
+    "tiles": [
+      488,
+      216
+    ]
+  },
+  "private_identity_scan": true,
+  "kernel_and_boot_template_unchanged": true,
+  "new_hardware_install_performed": false,
+  "new_full_payload_display_hardware_tested": false,
+  "cold_boot_tested": false,
+  "long_term_stability_tested": false,
+  "original_device_business_runtime_modified": false
+}

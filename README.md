@@ -90,4 +90,6 @@ python3 -m unittest discover -s tests -v
 
 本次新增整屏/息屏按键与硬件壁纸合成源码，性能实测约 56–58 fps（目标 60 Hz），保持小方块原尺寸。
 详见 [更新源码与边界](updates/20261209-display-E1210/README.md)。
-**网盘既有完整安装包仍为 install-candidate.1，不包含此次更新；本次仅增加源码补充包，未生成新版完整镜像。**
+**install-candidate.2 已重建为含显示更新的完整系统安装候选包，旧的源码补充包不是它的替代品。**
+新版包与旧版网盘文件分开标识，上传状态与哈希见 downloads.json；完整安装/冷启动仍未验收。
+详情见 [完整包重建说明](docs/install-candidate2.md)。

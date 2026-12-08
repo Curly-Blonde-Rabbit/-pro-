@@ -1,0 +1,3 @@
+obj-m += dlt_iris_live.o
+dlt_iris_live-y := dlt_iris_live_bridge.o dlt_iris_engine.o
+ccflags-y += -I$(srctree)/drivers/gpu/drm/msm/dsi-staging -I$(srctree)/drivers/gpu/drm/msm -I$(srctree)/drivers/gpu/drm/msm/sde -I$(srctree)/include/drm -Wno-unused-function -Wno-unused-label

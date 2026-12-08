@@ -1,0 +1,27 @@
+[Unit]
+Description=Display hardware sleep with independent physical power-key wake
+After=dlt-system-console.service
+ConditionPathExists=/opt/dlt-display-power/display_power.py
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=root
+ExecStart=/usr/bin/python3 /opt/dlt-display-power/display_power.py
+ExecStopPost=/usr/bin/python3 -I /opt/dlt-display-power/display_power_restore.py
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+WatchdogSec=30
+Nice=5
+OOMScoreAdjust=-100
+UMask=0077
+TasksMax=12
+MemoryMax=64M
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
